@@ -12,10 +12,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack v3.2 automatically
+      - name: Unpack latest zip automatically
         run: |
-          if [ -f oneclick_recap_v3_2_complete.zip ]; then
-            unzip -o oneclick_recap_v3_2_complete.zip
+          ZIP_FILE=$(ls -1 *.zip 2>/dev/null | head -n 1)
+          if [ -n "$ZIP_FILE" ]; then
+            echo "Unpacking $ZIP_FILE"
+            unzip -o "$ZIP_FILE"
             cp -rf oneclick_recap_v3_2/. .
           fi
 
@@ -54,5 +56,5 @@ jobs:
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: 1Click-Recap-Pro-v3.2-APK
+          name: 1Click-Recap-Pro-v3.4-APK
           path: build/app/outputs/flutter-apk/app-release.apk
