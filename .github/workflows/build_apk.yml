@@ -12,6 +12,13 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Unpack v3.2 automatically
+        run: |
+          if [ -f oneclick_recap_v3_2_complete.zip ]; then
+            unzip -o oneclick_recap_v3_2_complete.zip
+            cp -rf oneclick_recap_v3_2/. .
+          fi
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
@@ -23,50 +30,29 @@ jobs:
         with:
           channel: 'stable'
 
-      - name: Upgrade plugins for Flutter 3.50
+      - name: Scaffold Android files if needed
         run: |
-          python3 - << 'PY'
-          from pathlib import Path
-          import re
-          pub = Path("pubspec.yaml")
-          txt = pub.read_text()
-          txt = re.sub(r"file_picker:\s*\S+", "file_picker: ^13.6.0", txt)
-          txt = re.sub(r"share_plus:\s*\S+", "share_plus: ^13.3.1", txt)
-          pub.write_text(txt)
-          for p in Path("lib").rglob("*.dart"):
-              s = p.read_text()
-              s = s.replace("FilePicker.platform.pickFiles(", "FilePicker.pickFile(")
-              s = s.replace("res.files.single.path", "res.path")
-              s = re.sub(r"Share\.shareXFiles\(\[XFile\(([^)]+)\)\]\)", r"SharePlus.instance.share(ShareParams(files: [XFile(\1)]))", s)
-              p.write_text(s)
-          PY
-
-      - name: Scaffold Android files
-        run: |
-          cp android/app/src/main/AndroidManifest.xml /tmp/AndroidManifest.xml.bak
-          flutter create --platforms=android --project-name oneclick_recap_v2 --org com.oneclickrecap .
-          cp /tmp/AndroidManifest.xml.bak android/app/src/main/AndroidManifest.xml
-          if [ -f android/app/build.gradle ]; then
-            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/g; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/g' android/app/build.gradle
+          if [ ! -f android/build.gradle ] && [ ! -f android/build.gradle.kts ]; then
+            flutter create --platforms=android --project-name oneclick_recap_v2 --org com.oneclickrecap .
           fi
-          if [ -f android/app/build.gradle.kts ]; then
-            sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/g' android/app/build.gradle.kts
+          if [ -f android/app/src/main/AndroidManifest.xml ]; then
+            sed -i 's/android:label="[^"]*"/android:label="1Click Recap Pro"/' android/app/src/main/AndroidManifest.xml
           fi
 
       - name: Download NotoSansMyanmar font
         run: |
           mkdir -p assets/fonts
           curl -sSL -o assets/fonts/NotoSansMyanmar-Regular.ttf \
-            "https://github.com/google/fonts/raw/main/ofl/notosansmyanmar/NotoSansMyanmar%5Bwdth%2Cwght%5D.ttf" || true
+            https://github.com/google/fonts/raw/main/ofl/notosansmyanmar/NotoSansMyanmar%5Bwdth%2Cwght%5D.ttf || true
 
       - name: Install packages
         run: flutter pub get
 
-      - name: Build Release APK
-        run: flutter build apk --release
+      - name: Build Release APK (Slim ARM64)
+        run: flutter build apk --release --target-platform android-arm64
 
       - name: Upload Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: 1Click-Recap-Pro-v2-APK
+          name: 1Click-Recap-Pro-v3.2-APK
           path: build/app/outputs/flutter-apk/app-release.apk
