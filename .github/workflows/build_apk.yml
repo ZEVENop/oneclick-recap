@@ -21,8 +21,22 @@ jobs:
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          
           channel: 'stable'
+
+      - name: Upgrade file_picker to v13 for Flutter 3.50
+        run: |
+          python3 - << 'PY'
+          from pathlib import Path
+          import re
+          pub = Path("pubspec.yaml")
+          pub.write_text(re.sub(r"file_picker:\s*\S+", "file_picker: ^13.6.0", pub.read_text()))
+          for p in Path("lib").rglob("*.dart"):
+              s = p.read_text()
+              if "FilePicker" in s:
+                  s = s.replace("FilePicker.platform.pickFiles(", "FilePicker.pickFile(")
+                  s = s.replace("res.files.single.path", "res.path")
+                  p.write_text(s)
+          PY
 
       - name: Scaffold Android files
         run: |
